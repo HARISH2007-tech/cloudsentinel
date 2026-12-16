@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudSentinel</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0d1420;color:#e5edf7;max-width:900px;margin:auto;padding:16px}
+section{background:#151f30;border-radius:10px;padding:16px;margin:12px 0;overflow-x:auto}
+table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid #26344a}
+button{background:#f87171;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}a{color:#60a5fa}
+</style>
+<h1>CloudSentinel</h1>
+<section><h3 id="now">Loading…</h3><canvas id="chart" height="100"></canvas></section>
+<section><h3>Services</h3><table id="services"></table></section>
+<section><h3>Alerts and healing log</h3><table id="events"></table></section>
+<a href="/api/report.csv">Download CSV report</a>
+<!-- Vercel Speed Insights -->
+<script>
+  window.si = window.si || function () { (window.siq = window.siq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const chart = new Chart($("chart"), {type:"line",
+  data:{labels:[],datasets:[["CPU","#60a5fa"],["Memory","#a78bfa"]].map(([label,c])=>({label,data:[],borderColor:c}))},
+  options:{animation:false,scales:{y:{min:0,max:100}}}});
+async function load(){
+  try{
+    const d = await (await fetch("/api/status")).json();
+    const m = d.metrics.at(-1);
+    if(m) $("now").textContent = `CPU ${m.cpu}% · Memory ${m.memory}% · Disk ${m.disk}%`;
+    chart.data.labels = d.metrics.map(x=>x.time.slice(11));
+    chart.data.datasets[0].data = d.metrics.map(x=>x.cpu);
+    chart.data.datasets[1].data = d.metrics.map(x=>x.memory);
+    chart.update();
+    $("services").innerHTML = d.services.map(s=>`<tr><td>${s.name}</td><td>PID ${s.pid}</td>
+      <td>${s.running?"🟢 running":"🔴 down"}</td><td><button onclick="kill('${s.name}')">Crash it</button></td></tr>`).join("");
+    $("events").innerHTML = d.events.map(e=>`<tr><td>${e.time.slice(11)}</td><td>${e.kind}</td><td>${e.message}</td></tr>`).join("");
+  }catch{ $("now").textContent = "Backend not reachable"; }
+}
+async function kill(n){ await fetch(`/api/services/${n}/kill`,{method:"POST"}); load(); }
+load(); setInterval(load, 2000);
+</script>

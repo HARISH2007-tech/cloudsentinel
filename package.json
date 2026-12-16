@@ -1,0 +1,12 @@
+{
+  "name": "cloudsentinel",
+  "version": "1.0.0",
+  "description": "Monitors CPU, memory and disk of the machine it runs on, raises alerts, and restarts crashed service processes.",
+  "type": "module",
+  "scripts": {
+    "build": "echo 'No build step required for FastAPI project'"
+  },
+  "dependencies": {
+    "@vercel/speed-insights": "^1.0.12"
+  }
+}
