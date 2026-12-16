@@ -5,6 +5,7 @@ from pathlib import Path
 import psutil
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 BASE = Path(__file__).parent
 DB = BASE / "cloudsentinel.db"
@@ -66,6 +67,9 @@ async def lifespan(app):
         p.kill()
 
 app = FastAPI(title="CloudSentinel", lifespan=lifespan)
+
+# Mount static files directory
+app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 
 @app.get("/")
 def home():
